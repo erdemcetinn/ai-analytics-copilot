@@ -41,8 +41,6 @@ If the query fails (for example a typo in a column name), the error goes back to
 | *What were the top 10 products in Germany in 2026?* | A ranked bar chart by net sales |
 | *Best product?* | Picks a sensible meaning (highest net sales) and tells you it assumed that |
 
-It answers in the language of the question: ask in Turkish, get an answer in Turkish.
-
 ![The app showing monthly net sales by brand as a line chart](docs/images/monthly-by-brand.png)
 
 ## The data
