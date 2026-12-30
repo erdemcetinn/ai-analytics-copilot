@@ -8,3 +8,7 @@ gatherUsageStats = false
 [server]
 # Local machine only, so nobody else on the network can spend your Bedrock credits.
 address = "127.0.0.1"
+
+[client]
+# Hide the developer "Deploy" menu.
+toolbarMode = "minimal"

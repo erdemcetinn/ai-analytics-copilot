@@ -88,3 +88,11 @@ def test_bar_plots_the_measure_the_result_is_sorted_by():
     spec = choose_chart(result(["product", "units_sold", "net_sales_musd"], rows))
 
     assert spec.y == "net_sales_musd"
+
+
+def test_bar_labels_prefer_a_name_column_over_a_code():
+    rows = [["NJ-AF-200", "DuoZone Air Fryer", 160861], ["SK-HH-700", "PocketVac Handheld", 131676]]
+
+    spec = choose_chart(result(["sku", "product_name", "units_sold"], rows))
+
+    assert spec.x == "product_name"

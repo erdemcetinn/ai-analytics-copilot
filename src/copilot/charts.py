@@ -79,7 +79,8 @@ def choose_chart(result: QueryResult) -> ChartSpec | None:
     kinds = column_kinds(result)
     numbers = [c for c, k in kinds.items() if k == "number" and _is_measure(c)]
     dates = [c for c, k in kinds.items() if k == "date"]
-    texts = [c for c, k in kinds.items() if k == "text"]
+    # Readable labels first: product_name beats sku.
+    texts = sorted((c for c, k in kinds.items() if k == "text"), key=lambda c: "name" not in c.lower())
     if not numbers:
         return None
 
