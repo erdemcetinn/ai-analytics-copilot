@@ -12,11 +12,12 @@ import pandas as pd
 import streamlit as st
 
 from src.copilot import config
-from src.copilot.charts import build_figure, choose_chart
+from src.copilot.charts import build_figure, choose_chart, column_kinds, is_measure
 from src.copilot.context import SchemaContext, build_schema_context
 from src.copilot.execute import DatabaseBusyError, QueryResult, connect_read_only
 from src.copilot.llm import BedrockClaude
 from src.copilot.pipeline import CopilotResult, ask
+from src.copilot.validate import format_sql
 
 EXAMPLE_QUESTIONS = (
     "What was the DuoZone Air Fryer return rate in March 2026?",
@@ -57,6 +58,15 @@ def to_dataframe(result: QueryResult) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=list(result.columns))
 
 
+def number_columns(result: QueryResult) -> dict:
+    """Thousands separators for measures; ids and years stay plain."""
+    return {
+        name: st.column_config.NumberColumn(format="localized")
+        for name, kind in column_kinds(result).items()
+        if kind == "number" and is_measure(name)
+    }
+
+
 def format_number(value: object) -> str:
     if isinstance(value, (int, float, Decimal)):
         number = float(value)
@@ -85,20 +95,27 @@ def show_result(result: CopilotResult, key: str) -> None:
             st.plotly_chart(build_figure(result.result, spec), width="stretch", key=f"chart-{key}")
 
         with st.expander(f"Result table ({len(result.result.rows)} rows)", expanded=spec is None):
-            st.dataframe(to_dataframe(result.result), width="stretch", hide_index=True)
+            st.dataframe(
+                to_dataframe(result.result),
+                width="stretch",
+                hide_index=True,
+                column_config=number_columns(result.result),
+            )
             if result.result.truncated:
                 st.caption(f"Result truncated to {config.MAX_RESULT_ROWS} rows.")
 
     if result.sql:
         with st.expander("SQL and assumptions"):
-            st.code(result.sql, language="sql")
+            st.code(format_sql(result.sql), language="sql")
             for assumption in result.assumptions:
                 st.markdown(f"- {assumption}")
 
-    retries = sum(1 for a in result.attempts if a.error)
+    attempts = len(result.attempts)
+    repairs = sum(1 for a in result.attempts if a.error)
     st.caption(
-        f"{len(result.attempts)} attempts, {retries} repairs · "
-        f"{result.input_tokens + result.output_tokens:,} token · ~${result.cost_usd:.3f}"
+        f"{attempts} {'attempt' if attempts == 1 else 'attempts'}, "
+        f"{repairs} {'repair' if repairs == 1 else 'repairs'} · "
+        f"{result.input_tokens + result.output_tokens:,} tokens · ~${result.cost_usd:.3f}"
     )
 
 

@@ -9,7 +9,7 @@ from src.copilot.context import SchemaContext
 from src.copilot.execute import QueryError, connect_read_only, run_query
 from src.copilot.llm import LLMReply
 from src.copilot.pipeline import ModelFormatError, ask, parse_model_response
-from src.copilot.validate import UnsafeSQLError, validate_sql
+from src.copilot.validate import UnsafeSQLError, format_sql, validate_sql
 
 ALLOWED = {"marts.sales", "staging.returns"}
 
@@ -175,3 +175,16 @@ def test_returns_clarifying_question_without_running_sql(con):
 def test_rejects_empty_question(con):
     with pytest.raises(ValueError):
         ask("   ", FakeLLM([]), SCHEMA, con)
+
+
+def test_format_sql_puts_clauses_on_their_own_lines():
+    sql = "select p.product_name, sum(f.units_sold) as units from marts.fct_product_weekly f join marts.dim_products p on f.sku = p.sku group by 1"
+
+    pretty = format_sql(sql)
+
+    assert len(pretty.splitlines()) > 3
+    assert pretty.splitlines()[0].strip().upper() == "SELECT"
+
+
+def test_format_sql_returns_the_original_when_it_cannot_parse():
+    assert format_sql("not sql (") == "not sql ("

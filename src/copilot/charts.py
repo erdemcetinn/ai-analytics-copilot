@@ -52,7 +52,7 @@ def _kind_of(values: list) -> str:
     return "other"
 
 
-def _is_measure(column: str) -> bool:
+def is_measure(column: str) -> bool:
     name = column.lower()
     return name not in NON_MEASURE_NAMES and not name.endswith("_id") and not name.endswith("_rank")
 
@@ -86,7 +86,7 @@ def choose_chart(result: QueryResult) -> ChartSpec | None:
     if not result.rows:
         return None
     kinds = column_kinds(result)
-    numbers = [c for c, k in kinds.items() if k == "number" and _is_measure(c)]
+    numbers = [c for c, k in kinds.items() if k == "number" and is_measure(c)]
     dates = [c for c, k in kinds.items() if k == "date"]
     # Readable labels first: product_name beats sku.
     texts = sorted((c for c, k in kinds.items() if k == "text"), key=lambda c: "name" not in c.lower())

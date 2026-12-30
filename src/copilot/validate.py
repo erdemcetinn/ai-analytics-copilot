@@ -60,3 +60,11 @@ def validate_sql(sql: str, allowed_tables: set[str]) -> str:
             f"Table not allowed: {', '.join(unknown)}. Allowed tables: {', '.join(sorted(allowed))}"
         )
     return cleaned
+
+
+def format_sql(sql: str) -> str:
+    """Readable multi-line SQL for display. Returns the input unchanged if it cannot be parsed."""
+    try:
+        return sqlglot.transpile(sql, read="duckdb", write="duckdb", pretty=True)[0]
+    except ParseError:
+        return sql
