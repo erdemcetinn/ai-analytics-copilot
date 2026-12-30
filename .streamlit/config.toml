@@ -1,0 +1,10 @@
+[theme]
+base = "light"
+primaryColor = "#257de0"
+
+[browser]
+gatherUsageStats = false
+
+[server]
+# Local machine only, so nobody else on the network can spend your Bedrock credits.
+address = "127.0.0.1"

@@ -1,0 +1,95 @@
+models:
+  - name: stg_products
+    description: Product catalog. One row = one product.
+    columns:
+      - name: sku
+        description: Product code. SK- prefix is Sharkie, NJ- prefix is Ninjas.
+        data_tests:
+          - unique
+          - not_null
+      - name: brand
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Sharkie", "Ninjas"]
+
+  - name: stg_sales
+    description: Weekly sales. One row = one week, one product, one channel.
+    columns:
+      - name: sku
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: sku
+      - name: region
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["US", "UK", "DE"]
+
+  - name: stg_returns
+    description: >
+      Weekly returns by reason. One row = one week, one product, one channel, one return reason.
+      For total returns and return rate use marts.fct_product_weekly. Use this table for "why was it returned?" questions.
+    columns:
+      - name: week_start
+        description: First day of the week (Monday).
+      - name: channel
+        description: Sales channel.
+      - name: region
+        description: US, UK or DE.
+      - name: return_reason
+        description: Return reason (e.g. "Non-stick coating peeling", "Defective on arrival").
+      - name: units_returned
+        description: Units returned for this reason.
+      - name: sku
+        description: Product code. Join to marts.dim_products for product name and brand.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: sku
+    config:
+      tags: ["copilot"]
+
+  - name: stg_promotions
+    description: >
+      Promotions. One row = one promotion week. In region, channel, brand and category,
+      "All" means the promotion applies to every value of that field.
+    config:
+      tags: ["copilot"]
+    columns:
+      - name: promo_id
+        description: Promotion code.
+      - name: promo_name
+        description: Promotion name (e.g. Black Friday 2026).
+      - name: week_start
+        description: First day of the promotion week (Monday).
+      - name: region
+        description: US, UK, DE or All.
+      - name: channel
+        description: Channel name or All.
+      - name: brand
+        description: Sharkie, Ninjas or All.
+      - name: category
+        description: Product category or All.
+      - name: discount_pct
+        description: Discount as a fraction between 0 and 1 (0.35 = 35%).
+
+  - name: stg_marketing_spend
+    description: Weekly marketing spend. One row = one week, one region, one brand, one media type.
+    config:
+      tags: ["copilot"]
+    columns:
+      - name: week_start
+        description: First day of the week (Monday).
+      - name: region
+        description: US, UK or DE.
+      - name: brand
+        description: Sharkie or Ninjas.
+      - name: media_type
+        description: TV, Social, Search or Retail Media.
+      - name: spend_usd
+        description: Spend (USD).

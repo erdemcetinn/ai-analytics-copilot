@@ -1,0 +1,19 @@
+sources:
+  - name: raw
+    description: Raw data written by src/data_gen/generate.py. All money is USD.
+    schema: raw
+    tables:
+      - name: products
+        description: Product catalog. One row = one product (sku).
+      - name: channels
+        description: Sales channels. One row = one channel and region (Amazon US and Amazon UK are separate rows).
+      - name: promotions
+        description: Promotions. In region, channel, brand and category, "All" means the promotion applies to every value.
+      - name: sales_weekly
+        description: Weekly sales. One row = one week, one product, one channel.
+      - name: inventory_weekly
+        description: Weekly stock. One row = one week, one product, one channel.
+      - name: returns
+        description: Weekly returns by reason. One row = one week, one product, one channel, one return reason.
+      - name: marketing_spend
+        description: Weekly marketing spend. One row = one week, one region, one brand, one media type.

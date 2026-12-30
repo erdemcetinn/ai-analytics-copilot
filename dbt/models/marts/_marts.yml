@@ -1,0 +1,106 @@
+models:
+  - name: fct_product_weekly
+    description: >
+      Weekly product performance. One row = one week, one product, one channel (channel + region).
+      Sales, cost, margin, returns and stock live here. Most questions are answered from this table.
+      Never average ratios (return rate, margin %) row by row: sum first, then divide.
+    config:
+      meta:
+        metrics:
+          net_sales:
+            label: Net sales (USD)
+            sql: sum(net_sales_usd)
+            description: Revenue after discounts.
+          gross_margin:
+            label: Gross margin (USD)
+            sql: sum(gross_margin_usd)
+            description: Net sales minus cost of goods sold.
+          gross_margin_pct:
+            label: Gross margin %
+            sql: sum(gross_margin_usd) / nullif(sum(net_sales_usd), 0)
+            description: Gross margin as a share of net sales.
+          units_sold:
+            label: Units sold
+            sql: sum(units_sold)
+          return_rate:
+            label: Return rate
+            sql: sum(units_returned) / nullif(sum(units_sold), 0)
+            description: Units returned / units sold, within the same period.
+          stockout_weeks:
+            label: Stockout weeks
+            sql: count(*) filter (where is_stockout)
+            description: Number of weeks the product was out of stock in that channel.
+    columns:
+      - name: week_start
+        description: First day of the week (Monday).
+        data_tests: [not_null]
+      - name: sku
+        description: Product code. Join to dim_products for product name and brand.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: sku
+      - name: channel
+        description: Sales channel (e.g. Amazon, Walmart, "Direct (DTC)"). Identifies a channel together with region.
+      - name: region
+        description: US, UK or DE.
+      - name: units_sold
+        description: Units sold.
+      - name: gross_sales_usd
+        description: Sales before discounts (USD).
+      - name: discount_usd
+        description: Promotional discount (USD).
+      - name: net_sales_usd
+        description: Sales after discounts (USD).
+      - name: cogs_usd
+        description: Cost of goods sold (USD) = units x unit cost.
+      - name: gross_margin_usd
+        description: Net sales minus cost (USD).
+      - name: units_returned
+        description: Units returned that week. For return reasons use staging.stg_returns.
+        data_tests: [not_null]
+      - name: on_hand_units
+        description: Stock on hand at the end of the week.
+      - name: is_stockout
+        description: True when the product was out of stock in that channel that week.
+
+  - name: dim_products
+    description: Product dimension. One row = one product. Joins to fct_product_weekly on sku.
+    columns:
+      - name: sku
+        description: Product code.
+        data_tests: [unique, not_null]
+      - name: product_name
+        description: Product name (e.g. "DuoZone Air Fryer", "Stratus Cordless").
+      - name: brand
+        description: Sharkie (vacuums, hair care, air purifiers) or Ninjas (kitchen).
+      - name: category
+        description: Floor Care, Home Environment, Beauty, Cooking, Food Preparation or Beverage.
+      - name: subcategory
+        description: Subcategory (e.g. Cordless Stick, Robot Vacuum, Air Fryer, Blender, Hair Dryer).
+      - name: launch_date
+        description: Date the product went on sale.
+      - name: list_price_usd
+        description: List price (USD, before discounts).
+      - name: unit_cost_usd
+        description: Unit cost (USD).
+      - name: list_unit_margin_usd
+        description: Unit margin at list price (before discounts).
+
+  - name: dim_channels
+    description: >
+      Channel dimension. One row = one channel and region. Joins to fct_product_weekly
+      on the (channel, region) pair, not on channel alone.
+    columns:
+      - name: channel
+        description: Channel name. Exact values are Amazon, Walmart, Target, Best Buy, Costco, Currys, Argos, MediaMarkt, "Direct (DTC)".
+      - name: region
+        description: US, UK or DE.
+      - name: channel_type
+        description: Marketplace, Retailer, Warehouse Club or DTC.
+      - name: channel_launch_date
+        description: Date the channel opened (e.g. Germany "Direct (DTC)" on 2026-03-02).
+      - name: is_direct_to_consumer
+        description: True for the company's own website (DTC).

@@ -1,0 +1,15 @@
+name: ai_analytics_copilot
+version: "1.0.0"
+profile: ai_analytics_copilot
+
+model-paths: ["models"]
+
+models:
+  ai_analytics_copilot:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+      +tags: ["copilot"]
