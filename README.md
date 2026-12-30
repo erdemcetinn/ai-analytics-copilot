@@ -36,12 +36,14 @@ If the query fails (for example a typo in a column name), the error goes back to
 | You ask | The app answers |
 |---|---|
 | *What was the DuoZone Air Fryer return rate in March 2026?* | 10.2%, and the top return reason is "Non-stick coating peeling" |
-| *How did monthly net sales change by brand in 2026?* | A line chart per brand (below), with the November holiday peak explained |
+| *How did monthly net sales change by brand in 2026?* | A line chart per brand, with the November holiday peak explained |
 | *Compare Ninjas' Black Friday 2026 week with last year.* | About a third more units sold, but gross margin fell from 41.5% to 32.7% |
 | *What were the top 10 products in Germany in 2026?* | A ranked bar chart by net sales |
 | *Best product?* | Picks a sensible meaning (highest net sales) and tells you it assumed that |
 
-![The app showing monthly net sales by brand as a line chart](docs/images/monthly-by-brand.png)
+![The app showing a spike in the DuoZone Air Fryer weekly return rate](docs/images/return-spike.png)
+
+*Above: asked for the weekly return rate of one air fryer, the app finds that returns tripled from March to April 2026 and then went back to normal.*
 
 ## The data
 
@@ -58,6 +60,10 @@ Four business events are hidden in the data to test whether the app can find the
 2. **A stockout.** The Stratus Cordless vacuum sells out on Amazon US for six weeks in May and June 2026.
 3. **A margin trade-off.** Ninjas sells more on Black Friday 2026 than the year before, but bigger discounts cut the profit margin.
 4. **A market launch.** The company opens its own online store in Germany in March 2026, and sales there ramp up.
+
+![The app showing Stratus Cordless weekly sales dropping to almost zero on Amazon US](docs/images/stockout.png)
+
+*Above: asked only how one vacuum sold on Amazon US, the app spots that sales fell to almost zero for six weeks and suggests a stockout.*
 
 ## Under the hood
 

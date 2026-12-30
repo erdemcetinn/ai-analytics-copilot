@@ -73,6 +73,15 @@ def _ranking_measure(result: QueryResult, numbers: list[str]) -> str:
     return numbers[0]
 
 
+def _headline_measure(numbers: list[str]) -> str:
+    """A ratio (rate, pct, share) is the answer; the counts next to it are its inputs."""
+    for column in numbers:
+        name = column.lower()
+        if "rate" in name or name.endswith(("_pct", "_share")):
+            return column
+    return numbers[0]
+
+
 def choose_chart(result: QueryResult) -> ChartSpec | None:
     if not result.rows:
         return None
@@ -89,11 +98,11 @@ def choose_chart(result: QueryResult) -> ChartSpec | None:
 
     if len(dates) == 1:
         if not texts:
-            return ChartSpec(kind="line", x=dates[0], y=numbers[0])
+            return ChartSpec(kind="line", x=dates[0], y=_headline_measure(numbers))
         if len(texts) == 1:
             series = {row[result.columns.index(texts[0])] for row in result.rows}
             if len(series) <= MAX_LINE_SERIES:
-                return ChartSpec(kind="multi_line", x=dates[0], y=numbers[0], color=texts[0])
+                return ChartSpec(kind="multi_line", x=dates[0], y=_headline_measure(numbers), color=texts[0])
         return None
 
     if not dates and texts and len(result.rows) <= MAX_BAR_ROWS:

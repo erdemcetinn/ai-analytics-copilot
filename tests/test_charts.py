@@ -96,3 +96,15 @@ def test_bar_labels_prefer_a_name_column_over_a_code():
     spec = choose_chart(result(["sku", "product_name", "units_sold"], rows))
 
     assert spec.x == "product_name"
+
+
+def test_line_chart_plots_the_rate_not_its_raw_counts():
+    rows = [
+        [dt.date(2026, 3, 2), 8000, 880, 0.110],
+        [dt.date(2026, 3, 9), 7500, 795, 0.106],
+    ]
+
+    spec = choose_chart(result(["week_start", "units_sold", "units_returned", "return_rate"], rows))
+
+    assert spec.kind == "line"
+    assert spec.y == "return_rate"
