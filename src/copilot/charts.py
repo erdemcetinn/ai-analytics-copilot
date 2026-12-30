@@ -2,7 +2,7 @@
 
 Fixed rules pick the chart type, not Claude. Every number comes from the query result.
 
-Kurallar:
+Rules:
 - One row, numbers only               -> KPI cards (no chart)
 - Date + number                       -> line
 - Date + category (<=8) + number      -> one line per category
