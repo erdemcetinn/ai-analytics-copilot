@@ -1,92 +1,126 @@
 # AI Analytics Copilot
 
-**Ask your sales data a question in plain English. Get the SQL, a chart and a short answer a manager can act on, in about 15 seconds.**
+A chat app for asking questions about a company's sales data in plain English. You type a question like *"What were our top 3 products on Amazon last year?"*. The app turns it into a database query, runs it, and answers with a short explanation and a chart. You don't need to know SQL.
 
-![Asking for the top 3 best selling products on Amazon US](docs/images/top-products.png)
+![The app answering "What are the top 3 best selling products in Amazon US?"](docs/images/top-products.png)
 
-Most business questions die in a queue: someone has to find the right table, remember how "return rate" is defined, write the SQL and build a chart. This copilot does that loop on its own, and it does it safely:
+*Above: a user asks for the top 3 products on Amazon US. The app answers in plain English, draws a bar chart and shows the query it used. The line at the bottom shows how much the answer cost ($0.03).*
 
-- **Every number comes from the warehouse.** Claude writes the query. DuckDB computes the result. Claude only explains what came back.
-- **Every metric has one definition.** Net sales, gross margin and return rate are defined once in dbt and read from the dbt manifest, so the copilot gives the same number as every other report.
-- **Every query is checked before it runs.** Only a single read-only query on approved tables gets through, and it runs on a locked-down connection.
-- **Every answer shows its work.** The SQL, the assumptions, the result table, the number of repair attempts and the cost in dollars sit under each answer.
+## The problem it solves
 
-## What it can do
+A company's sales data sits in a database: millions of rows about which product sold how many units, where, at what price and how many came back. Getting an answer out of it usually means writing SQL, the language databases understand. Most managers can't write SQL, so they send their question to an analyst and wait hours or days for the answer.
 
-| You ask | The copilot |
+This project removes that wait. Anyone can type the question and get a trustworthy answer in about 15 seconds.
+
+## What happens when you ask a question
+
+Take the question *"What was the DuoZone Air Fryer return rate in March 2026?"*:
+
+1. **The AI writes a query.** Claude, the AI model, gets your question and a short description of the available tables. It writes a SQL query that adds up units sold and units returned for that product in March 2026.
+2. **The query is checked.** Before anything runs, the app makes sure the query only *reads* data and only touches approved tables. A query that tries to delete, change or read anything else is rejected.
+3. **The database runs it.** The database does the math. The AI never calculates numbers itself, so it can't make them up.
+4. **The AI explains the result.** Claude reads the small result and writes a short answer: *"10.2% (3,324 of 32,694 units returned). Most returns said the non-stick coating was peeling."*
+5. **The app draws a chart.** It picks the chart type from the shape of the result: a single number, a line over time or a bar ranking.
+
+If the query fails (for example a typo in a column name), the error goes back to Claude and it fixes the query on its own, up to two times. If the question is unclear, it asks you what you mean. If the data can't answer it, it says so instead of guessing.
+
+## Why not just paste the data into a chatbot?
+
+- **The data is too big.** A real sales database has millions of rows. They don't fit in a chat window.
+- **AI models are bad at arithmetic over large tables.** Here the database does every calculation, so the numbers are exact.
+- **Definitions drift.** "Return rate" or "gross margin" can be calculated in several ways. Here each metric is defined once, in one file, and the AI must use that definition. Everyone gets the same number for the same question.
+- **Safety.** The AI can only read approved tables. It can't change or delete anything.
+
+## Example questions
+
+| You ask | The app answers |
 |---|---|
-| *What was the DuoZone Air Fryer return rate in March 2026?* | 10.2% (3,324 of 32,694 units), with "Non-stick coating peeling" as the top reason |
-| *How did monthly net sales change by brand in 2026?* | Draws one line per brand and explains the seasonal peak in November |
-| *Compare Ninjas' Black Friday 2026 week with last year.* | About a third more units than 2025, but gross margin fell from 41.5% to 32.7% |
-| *What were the top 10 products in Germany in 2026?* | Ranks them by net sales and says so, because "top" was not defined |
-| *What is our customer satisfaction score?* | Says the data does not contain that, instead of making something up |
-| *Best product?* | Picks a sensible default (net sales) and lists that assumption |
+| *What was the DuoZone Air Fryer return rate in March 2026?* | 10.2%, and the top return reason is "Non-stick coating peeling" |
+| *How did monthly net sales change by brand in 2026?* | A line chart per brand (below), with the November holiday peak explained |
+| *Compare Ninjas' Black Friday 2026 week with last year.* | About a third more units sold, but gross margin fell from 41.5% to 32.7% |
+| *What were the top 10 products in Germany in 2026?* | A ranked bar chart by net sales |
+| *Best product?* | Picks a sensible meaning (highest net sales) and tells you it assumed that |
 
-It answers in the language of the question, so a question in Turkish gets an answer in Turkish.
+It answers in the language of the question: ask in Turkish, get an answer in Turkish.
 
-![Monthly net sales by brand as a multi-line chart](docs/images/monthly-by-brand.png)
+![The app showing monthly net sales by brand as a line chart](docs/images/monthly-by-brand.png)
 
 ## The data
 
-A synthetic two-year warehouse (2025 to 2026) for a fictional appliance company with two brands: **Sharkie** (floor care, hair care, air purifiers) and **Ninjas** (kitchen). There are 41 products and 13 sales channels across the US, UK and Germany, with real seasonality, promotions, launches and marketing spend.
+The company and its data are **fictional**, so the project can be shared publicly. A Python script generates two years (2025 and 2026) of weekly sales for an imaginary home appliance company with two brands:
 
-Four business stories are hidden in it, and the copilot has to find them from questions alone:
+- **Sharkie:** vacuum cleaners, hair care, air purifiers
+- **Ninjas:** kitchen appliances such as air fryers and blenders
 
-1. **A product defect.** DuoZone Air Fryer returns triple from March 2026, and most of the extra returns say the non-stick coating is peeling.
-2. **A stockout.** Stratus Cordless sells out on Amazon US for six weeks in May and June 2026, while other channels keep selling.
-3. **A margin trade-off.** Ninjas sells more on Black Friday 2026 than the year before, but deeper discounts eat the margin.
-4. **A market launch.** A German direct-to-consumer site opens in March 2026 and ramps up, supported by extra social media spend.
+There are 41 products sold through 13 channels (Amazon, Walmart, Currys, MediaMarkt, the company's own website and others) in the US, the UK and Germany. The data has realistic seasons, promotions, product launches, returns, stock levels and marketing spend.
 
-## How it works
+Four business events are hidden in the data to test whether the app can find them from questions alone:
+
+1. **A product defect.** DuoZone Air Fryer returns triple from March 2026. Most of the extra returns say the coating is peeling.
+2. **A stockout.** The Stratus Cordless vacuum sells out on Amazon US for six weeks in May and June 2026.
+3. **A margin trade-off.** Ninjas sells more on Black Friday 2026 than the year before, but bigger discounts cut the profit margin.
+4. **A market launch.** The company opens its own online store in Germany in March 2026, and sales there ramp up.
+
+## Under the hood
+
+This part is for technical readers.
+
+### Tools
+
+| Tool | What it does here |
+|---|---|
+| **DuckDB** | A small, fast analytics database that runs inside the app. It plays the role a company data warehouse such as Snowflake would play. |
+| **dbt** | Turns the raw generated tables into clean, tested tables and holds the official metric definitions (net sales, gross margin, return rate). |
+| **Claude on Amazon Bedrock** | The AI model that writes the SQL and explains results, called through the Anthropic Python SDK. |
+| **sqlglot** | Parses each generated query so the app can check it before running it. |
+| **Streamlit + Plotly** | The chat web interface and the charts. |
+| **pytest** | Automated tests. |
+
+### Flow
 
 ```
 Question
    |
    v
-Context      dbt-generated table cards + real values from the data
-   |         (date range, product names, channels, return reasons)
+Context      short descriptions of each table (built from dbt) + real values
+   |         from the data, such as product names and the date range
    v
-Claude       writes one SQL query, or asks a clarifying question,
+Claude       writes one SQL query, asks a clarifying question,
    |         or says the data cannot answer it
    v
-Validator    parsed with sqlglot: single statement, SELECT only,
-   |         approved tables only
+Validator    sqlglot: a single read-only query on approved tables only
+   |
    v
-Executor     read-only DuckDB, no file or network access, locked settings,
-   |         timeout, row cap. On error: back to Claude with the message (max 2 repairs)
+Database     read-only DuckDB connection, no file or network access,
+   |         time limit, row limit. On error: back to Claude (max 2 repairs)
    v
-Answer       Claude explains the result in 2 to 4 sentences, using only numbers in the result.
-             A fixed rule picks the chart: KPI, line, multi-line, bar or table.
+Answer       Claude explains the result using only its numbers;
+             a fixed rule picks the chart
 ```
 
 ### Design choices
 
-- **Metrics live in dbt, not in the prompt.** They are defined once in `dbt/models/marts/_marts.yml`. Ratios are always summed first and divided after, never averaged row by row.
-- **Claude never sees the raw tables.** It gets short table cards (name, columns, metrics, joins) and writes SQL. It sees at most 200 result rows, only to explain them.
-- **Two layers of safety.** The validator rejects anything that is not a single read-only query on approved tables. Even if a query slipped past it, the connection is read-only with external access turned off, so it could not write data or read local files. Both layers are covered by tests, including file-read and multi-statement attacks.
-- **It repairs its own mistakes.** If a query fails, the database error goes back to Claude, which fixes the query (up to two times).
-- **Charts are chosen by rules, not by the model.** The same kind of result always gets the same kind of chart. Bars use readable product names and follow the measure the answer ranks by. Colors come from a colorblind-validated palette.
-- **dbt decides what the copilot may see.** Only models tagged `copilot` go into its catalog.
-- **Cost is visible.** Each answer shows its token count and price, and the sidebar keeps a running total. A question costs about $0.03 to $0.07.
+- **Metrics are defined in dbt, not in the AI prompt.** They live in `dbt/models/marts/_marts.yml`, and the app reads them from dbt's output. Ratios such as return rate are always "sum, then divide", never an average of row-level percentages.
+- **The AI never sees the full data.** It gets table descriptions to write the query, and at most 200 result rows to explain the answer.
+- **Two layers of safety.** The validator rejects anything that is not a single read-only query. Even if a bad query got past it, the database connection itself is read-only and cannot read local files or the network. Tests try both kinds of attack.
+- **Charts are chosen by rules, not by the AI,** so the same kind of result always gets the same kind of chart. The colors are checked to be readable for colorblind users.
+- **dbt decides which tables the AI may use,** through a `copilot` tag on each table.
+- **Cost is visible.** Each answer shows its cost, usually $0.03 to $0.07.
 
-## Data model
+### Data layers
 
 ```
-raw  (generator)  ->  staging  (dbt views, cleaned and typed)  ->  marts  (dbt tables)
+raw  (generated)  ->  staging  (cleaned, correct types)  ->  marts  (ready for analysis)
 
-marts.fct_product_weekly     one row per week x product x channel: sales, cost, margin, returns, stock
-marts.dim_products           41 products, 2 brands, 6 categories
-marts.dim_channels           13 channels across US, UK and DE (Amazon, Walmart, Currys, MediaMarkt, DTC...)
-staging.stg_returns          returns by reason
+marts.fct_product_weekly     one row per week, product and channel: sales, cost, margin, returns, stock
+marts.dim_products           the 41 products with brand, category and list price
+marts.dim_channels           the 13 sales channels and their regions
+staging.stg_returns          returns with the customer's reason
 staging.stg_promotions       promotions and discount levels
-staging.stg_marketing_spend  weekly spend by region, brand and media type
+staging.stg_marketing_spend  weekly marketing spend by region, brand and media type
 ```
 
-28 dbt tests check uniqueness, referential integrity and accepted values. They also check that net sales equal gross sales minus discount, and that the mart reconciles to staging with no lost or duplicated rows. Money is stored as DECIMAL, so totals add up to the cent.
-
-## Stack
-
-Python 3.11 · DuckDB · dbt (v2) · Claude on Amazon Bedrock (Anthropic SDK) · sqlglot · Streamlit · Plotly · pytest
+28 dbt tests check the data every time it is rebuilt: no duplicate rows, no broken links between tables, net sales equal gross sales minus discounts, and the final tables add up to the same totals as the source.
 
 ## Run it yourself
 
@@ -99,13 +133,13 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
-# 1. Generate the synthetic warehouse (data/warehouse.duckdb)
+# 1. Generate the fictional sales data (data/warehouse.duckdb)
 python -m src.data_gen.generate
 
-# 2. Build the dbt models and run the dbt tests
+# 2. Build the clean tables and run the data tests
 cd dbt && dbt build && cd ..
 
-# 3. Build the table catalog the copilot reads
+# 3. Build the table descriptions the AI reads
 python -m src.catalog.build
 
 # 4. Point at your AWS account and a Claude model you have access to
@@ -113,16 +147,16 @@ aws configure                       # or any standard AWS credential method
 export AWS_REGION=us-east-1
 export COPILOT_MODEL_ID=us.anthropic.claude-opus-4-6-v1   # default; change to a model enabled for you
 
-# 5a. Web UI at http://127.0.0.1:8501
+# 5a. Open the web app at http://127.0.0.1:8501
 streamlit run app.py
 
-# 5b. Or the terminal
+# 5b. Or ask from the terminal
 python -m src.copilot.ask "Which 5 products had the highest return rate in 2026?"
 ```
 
-The app listens on 127.0.0.1 only, so nobody else on your network can spend your Bedrock credits.
+The app only accepts connections from your own computer, so nobody else on your network can use it and spend your AWS credits.
 
-To browse the models, columns and lineage: `cd dbt && dbt docs generate && dbt docs serve`.
+To browse the tables and how they connect: `cd dbt && dbt docs generate && dbt docs serve`.
 
 ## Tests
 
@@ -130,20 +164,19 @@ To browse the models, columns and lineage: `cd dbt && dbt docs generate && dbt d
 pytest
 ```
 
-52 tests cover the data generator and its hidden stories, catalog building, the SQL validator, the locked-down executor, the repair loop, the chart rules and an end-to-end UI test. They use a fake LLM, so the suite is free and runs in a few seconds.
+52 tests cover the data generator and its hidden events, the query checker (including attack attempts), the locked-down database connection, the self-repair loop, the chart rules and the web app. They use a fake AI model, so they are free and run in a few seconds.
 
 ## Roadmap
 
-- [x] Synthetic warehouse with hidden business stories
-- [x] dbt staging, marts, metric definitions and tests
-- [x] Table catalog from the dbt manifest
-- [x] Text-to-SQL with validation, safe execution and self-repair
-- [x] Streamlit UI with rule-based charts
-- [ ] "Why" questions: a tool-using agent that runs several queries to explain a change
-- [ ] Evaluation set with known answers and an accuracy score
-- [ ] Schema retrieval (RAG), measured against the evaluation set
-- [ ] Snowflake version and comparison with Snowflake Cortex Analyst
-- [ ] Deployment on AWS Lambda with Terraform
+- [x] Fictional sales data with hidden business events
+- [x] Clean, tested tables and metric definitions in dbt
+- [x] Question to SQL with safety checks and self-repair
+- [x] Chat web app with charts
+- [ ] "Why" questions: let the AI run several queries in a row to explain a change
+- [ ] A test set of questions with known answers, to measure accuracy
+- [ ] Smarter table selection for larger databases, measured against that test set
+- [ ] A Snowflake version, compared with Snowflake's own Cortex Analyst
+- [ ] Deployment on AWS
 
 ## Note
 
