@@ -61,6 +61,18 @@ def column_kinds(result: QueryResult) -> dict[str, str]:
     return {col: _kind_of([row[i] for row in result.rows]) for i, col in enumerate(result.columns)}
 
 
+def _ranking_measure(result: QueryResult, numbers: list[str]) -> str:
+    """The measure the query is sorted by, so the chart shows what the answer ranks.
+
+    Falls back to the first measure when no column follows the row order.
+    """
+    for column in numbers:
+        values = [float(v) for v in _column(result, column) if v is not None]
+        if len(values) > 1 and (values == sorted(values, reverse=True) or values == sorted(values)):
+            return column
+    return numbers[0]
+
+
 def choose_chart(result: QueryResult) -> ChartSpec | None:
     if not result.rows:
         return None
@@ -86,7 +98,7 @@ def choose_chart(result: QueryResult) -> ChartSpec | None:
     if not dates and texts and len(result.rows) <= MAX_BAR_ROWS:
         labels = [row[result.columns.index(texts[0])] for row in result.rows]
         if len(set(labels)) == len(labels):  # each bar must stand for one thing
-            return ChartSpec(kind="bar", x=texts[0], y=numbers[0])
+            return ChartSpec(kind="bar", x=texts[0], y=_ranking_measure(result, numbers))
     return None
 
 

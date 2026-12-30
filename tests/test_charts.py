@@ -80,3 +80,11 @@ def test_rank_and_year_columns_are_not_plotted_as_values():
     spec = choose_chart(result(["rank", "year", "product", "net_sales_usd"], rows))
 
     assert (spec.kind, spec.y) == ("bar", "net_sales_usd")
+
+
+def test_bar_plots_the_measure_the_result_is_sorted_by():
+    rows = [["Stratus", 41000, Decimal("11.6")], ["DuoZone", 57000, Decimal("10.7")], ["Navi", 45000, Decimal("9.9")]]
+
+    spec = choose_chart(result(["product", "units_sold", "net_sales_musd"], rows))
+
+    assert spec.y == "net_sales_musd"
