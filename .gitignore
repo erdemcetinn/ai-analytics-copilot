@@ -13,3 +13,4 @@ data/catalog.json
 
 # Personal Turkish study notes, kept local
 ADIMLAR.md
+dbt/.user.yml
