@@ -1,62 +1,49 @@
 # AI Analytics Copilot
 
-**Ask a company's sales data a question in plain English, and get a trustworthy answer with a chart in about 15 seconds. No SQL, no waiting for an analyst.**
+A chat app for asking questions about a company's sales data in plain English. You type a question like *"What were our top 3 products on Amazon last year?"*. The app turns it into a database query, runs it, and answers with a short explanation and a chart. You don't need to know SQL.
 
 ![The app answering "What are the top 3 best selling products in Amazon US?"](docs/images/top-products.png)
 
-## A Monday morning, two ways
+*Above: a user asks for the top 3 products on Amazon US. The app answers in plain English, draws a bar chart and shows the query it used. The line at the bottom shows how much the answer cost ($0.03).*
 
-Maya runs the kitchen appliances line at a home appliance company. On Monday she hears from customer service that people are complaining about the DuoZone Air Fryer. She needs to know: is this a real problem, how big is it, and what is causing it?
+## The problem it solves
 
-**The usual way.** Maya sends a request to the data team. An analyst finds the right tables, remembers how "return rate" is calculated, writes the SQL, checks it, makes a chart and emails it back. That takes two or three days, if the team isn't busy. Meanwhile the company keeps shipping air fryers.
+A company's sales data sits in a database: millions of rows about which product sold how many units, where, at what price and how many came back. Getting an answer out of it usually means writing SQL, the language databases understand. Most managers can't write SQL, so they send their question to an analyst and wait hours or days for the answer.
 
-**With this copilot.** Maya types *"Show the weekly return rate of the DuoZone Air Fryer in 2026."* Fifteen seconds later she sees this:
-
-![The app showing a spike in the DuoZone Air Fryer weekly return rate](docs/images/return-spike.png)
-
-Returns were steady at about 3% a week, then jumped to 11% in March and stayed high until late April. She asks a second question, *"What were the return reasons for the DuoZone Air Fryer in March 2026?"*, and learns that most of the returns say the non-stick coating is peeling. In a couple of minutes she knows the problem is real, when it started and what is causing it, and she can go to the supplier with numbers.
-
-That is the whole idea: **the person with the question gets the answer directly, and the answer is right.**
-
-## What it gives a company
-
-- **Faster decisions.** A question that used to wait days in an analyst's queue is answered in seconds, while it still matters.
-- **Analysts do analyst work.** Routine "how much, how many, which one" questions stop landing on the data team, so they can spend their time on harder problems.
-- **One version of the truth.** "Return rate" or "gross margin" can be calculated in several ways, which is how two reports end up with two different numbers. Here every metric is defined once, and the copilot has to use that definition. Everyone gets the same number for the same question.
-- **Answers you can check.** Every answer comes with the SQL it ran, the assumptions it made (for example "best selling = most units sold") and the result table. Nothing is a black box.
-- **Safe by design.** The copilot can only read approved tables. It cannot change or delete anything, and it never makes numbers up: the database calculates them.
-
-## It finds things nobody asked about
-
-Sometimes the most useful answer is to a question you did not know to ask. Here a user only asked how one vacuum sold on Amazon US. The copilot noticed that sales fell to almost zero for six weeks and suggested the product had gone out of stock:
-
-![The app showing Stratus Cordless weekly sales dropping to almost zero on Amazon US](docs/images/stockout.png)
+This project removes that wait. Anyone can type the question and get a trustworthy answer in about 15 seconds.
 
 ## What happens when you ask a question
 
-1. **The AI writes a query.** Claude, the AI model, gets your question and a short description of the available tables. It writes a SQL query, the language databases understand.
-2. **The query is checked.** Before anything runs, the app makes sure the query only *reads* data and only touches approved tables.
-3. **The database runs it.** The database does all the math, so the numbers are exact.
-4. **The AI explains the result.** Claude reads the small result and writes a short answer in plain English.
-5. **The app draws a chart.** It picks the chart type from the shape of the result: a single number, a line over time or a ranked bar chart.
+Take the question *"What was the DuoZone Air Fryer return rate in March 2026?"*:
 
-If a query fails, the error goes back to Claude and it fixes the query on its own, up to two times. If the question is unclear, it asks what you mean. If the data can't answer it, it says so instead of guessing.
+1. **The AI writes a query.** Claude, the AI model, gets your question and a short description of the available tables. It writes a SQL query that adds up units sold and units returned for that product in March 2026.
+2. **The query is checked.** Before anything runs, the app makes sure the query only *reads* data and only touches approved tables. A query that tries to delete, change or read anything else is rejected.
+3. **The database runs it.** The database does the math. The AI never calculates numbers itself, so it can't make them up.
+4. **The AI explains the result.** Claude reads the small result and writes a short answer: *"10.2% (3,324 of 32,694 units returned). Most returns said the non-stick coating was peeling."*
+5. **The app draws a chart.** It picks the chart type from the shape of the result: a single number, a line over time or a bar ranking.
 
-### Why not just paste the data into a chatbot?
+If the query fails (for example a typo in a column name), the error goes back to Claude and it fixes the query on its own, up to two times. If the question is unclear, it asks you what you mean. If the data can't answer it, it says so instead of guessing.
+
+## Why not just paste the data into a chatbot?
 
 - **The data is too big.** A real sales database has millions of rows. They don't fit in a chat window.
-- **AI models are bad at arithmetic over large tables.** Here the database does every calculation.
-- **A chatbot doesn't know your definitions.** This copilot reads the company's official metric definitions before it writes a query.
+- **AI models are bad at arithmetic over large tables.** Here the database does every calculation, so the numbers are exact.
+- **Definitions drift.** "Return rate" or "gross margin" can be calculated in several ways. Here each metric is defined once, in one file, and the AI must use that definition. Everyone gets the same number for the same question.
+- **Safety.** The AI can only read approved tables. It can't change or delete anything.
 
 ## Example questions
 
-| You ask | The copilot answers |
+| You ask | The app answers |
 |---|---|
-| *What was the DuoZone Air Fryer return rate in March 2026?* | 10.2% (3,324 of 32,694 units), and the top return reason is "Non-stick coating peeling" |
+| *What was the DuoZone Air Fryer return rate in March 2026?* | 10.2%, and the top return reason is "Non-stick coating peeling" |
 | *How did monthly net sales change by brand in 2026?* | A line chart per brand, with the November holiday peak explained |
 | *Compare Ninjas' Black Friday 2026 week with last year.* | About a third more units sold, but gross margin fell from 41.5% to 32.7% |
 | *What were the top 10 products in Germany in 2026?* | A ranked bar chart by net sales |
 | *Best product?* | Picks a sensible meaning (highest net sales) and tells you it assumed that |
+
+![The app showing a spike in the DuoZone Air Fryer weekly return rate](docs/images/return-spike.png)
+
+*Above: asked for the weekly return rate of one air fryer, the app finds that returns tripled from March to April 2026 and then went back to normal.*
 
 ## The data
 
@@ -67,12 +54,16 @@ The company and its data are **fictional**, so the project can be shared publicl
 
 There are 41 products sold through 13 channels (Amazon, Walmart, Currys, MediaMarkt, the company's own website and others) in the US, the UK and Germany. The data has realistic seasons, promotions, product launches, returns, stock levels and marketing spend.
 
-Four business events are hidden in the data, the kind of thing a real company would want to catch early. They test whether the copilot can find them from questions alone:
+Four business events are hidden in the data to test whether the app can find them from questions alone:
 
 1. **A product defect.** DuoZone Air Fryer returns triple from March 2026. Most of the extra returns say the coating is peeling.
 2. **A stockout.** The Stratus Cordless vacuum sells out on Amazon US for six weeks in May and June 2026.
 3. **A margin trade-off.** Ninjas sells more on Black Friday 2026 than the year before, but bigger discounts cut the profit margin.
 4. **A market launch.** The company opens its own online store in Germany in March 2026, and sales there ramp up.
+
+![The app showing Stratus Cordless weekly sales dropping to almost zero on Amazon US](docs/images/stockout.png)
+
+*Above: asked only how one vacuum sold on Amazon US, the app spots that sales fell to almost zero for six weeks and suggests a stockout.*
 
 ## Under the hood
 
